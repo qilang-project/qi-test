@@ -68,9 +68,27 @@ for _ in $(seq 1 50); do
 done
 [ "$live_ready" = 1 ] || { echo "  ✗ 实时页服务器未就绪"; cat "$TMP/live.log"; exit 1; }
 
-total=0; fail=0
+# 执行顺序**写死在这里**，不靠 glob —— 假模型服务器按回合顺序发脚本（见上面
+# QI_FAKE_SCRIPT），顺序错了不会报错，只会拿到上一个用例的回合，断言莫名其妙
+# 地不匹配。而 glob 序是 locale 决定的：LC_COLLATE=zh_CN 按拼音（记→假→实），
+# LC_COLLATE=C 按字节（假→实→记），同一份脚本在两台机器上跑出不同顺序。
+# 用假模型的用例必须排在最前，且与 QI_FAKE_SCRIPT 的回合一一对应。
+ORDER="记忆注入_集成测 假模型_集成测 实时页_集成测 实时JSON_集成测"
+
+# 新增用例忘了登记 ORDER 就直接失败 —— 否则它会被静默跳过，看着还是全绿。
 for f in 集成/*.qi; do
     [ -e "$f" ] || continue
+    n="$(basename "$f" .qi)"
+    case " $ORDER " in
+        *" $n "*) ;;
+        *) echo "✗ 集成用例 $n 没登记进 跑集成.sh 的 ORDER（用假模型的要排在最前，并对齐 QI_FAKE_SCRIPT 的回合）"; exit 1 ;;
+    esac
+done
+
+total=0; fail=0
+for n in $ORDER; do
+    f="集成/$n.qi"
+    [ -e "$f" ] || { echo "✗ ORDER 里的 $n 找不到对应文件 $f"; exit 1; }
     total=$((total + 1))
     name="$(basename "$f" .qi)"
     echo "▶ $name"

@@ -210,4 +210,4 @@ qi test 集成        # 集成测试（假模型 / 记忆注入 / 实时页 / �
 
 ## License
 
-MIT
+[MITNC-1.0 (MIT + NO CLAUDE License)](LICENSE)

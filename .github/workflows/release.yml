@@ -1,0 +1,22 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 重跑已有的 tag
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    uses: qilang-project/qi/.github/workflows/package-release.yml@main
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      QI_REGISTRY_TOKEN: ${{ secrets.QI_REGISTRY_TOKEN }}

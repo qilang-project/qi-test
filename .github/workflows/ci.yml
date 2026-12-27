@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: qi test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: qilang-project/qi/.github/actions/setup-qi@main
+
+      - name: 准备工作区
+        run: |
+          for repo in qi-web qi-harness qi-graph qi-kv qi-cli; do
+            git clone --depth 1 "https://github.com/qilang-project/$repo.git" "../$repo"
+          done
+          cat > ../qi工作区.toml <<EOF
+          [覆盖]
+          测试 = "./$(basename "$PWD")"
+          Web = "./qi-web"
+          Harness = "./qi-harness"
+          Graph = "./qi-graph"
+          KV = "./qi-kv"
+          CLI = "./qi-cli"
+          EOF
+
+      - name: 测试
+        run: qi test 用例
+
+      - name: 集成测试
+        run: qi test 集成
